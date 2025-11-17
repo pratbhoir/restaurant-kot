@@ -1,0 +1,417 @@
+// Use @use instead of @import for modern Sass
+@use 'sass:math';
+@use 'sass:color';
+
+// Define Sass variables instead of CSS custom properties
+$primary: #1976d2;
+$secondary: #26a69a;
+$accent: #9c27b0;
+$positive: #21ba45;
+$negative: #c10015;
+$info: #31ccec;
+$warning: #f2c037;
+
+// Status colors
+$status-new: #2196F3;
+$status-pending: #FF9800;
+$status-in-preparation: #9C27B0;
+$status-ready: #4CAF50;
+$status-completed: #607D8B;
+$status-cancelled: #F44336;
+
+// Priority colors
+$priority-low: #4CAF50;
+$priority-normal: #FF9800;
+$priority-high: #F44336;
+$priority-urgent: #d32f2f;
+
+// Layout
+$header-height: 64px;
+$sidebar-width: 250px;
+$border-radius: 8px;
+
+// Also define CSS custom properties for use in components
+:root {
+  // Colors
+  --q-primary: #{$primary};
+  --q-secondary: #{$secondary};
+  --q-accent: #{$accent};
+  --q-positive: #{$positive};
+  --q-negative: #{$negative};
+  --q-info: #{$info};
+  --q-warning: #{$warning};
+  
+  // Status colors
+  --status-new: #{$status-new};
+  --status-pending: #{$status-pending};
+  --status-in-preparation: #{$status-in-preparation};
+  --status-ready: #{$status-ready};
+  --status-completed: #{$status-completed};
+  --status-cancelled: #{$status-cancelled};
+  
+  // Priority colors
+  --priority-low: #{$priority-low};
+  --priority-normal: #{$priority-normal};
+  --priority-high: #{$priority-high};
+  --priority-urgent: #{$priority-urgent};
+
+  // Layout
+  --header-height: #{$header-height};
+  --sidebar-width: #{$sidebar-width};
+  --border-radius: #{$border-radius};
+}
+
+// Global styles
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Roboto', '-apple-system', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background-color: #f5f5f5;
+  line-height: 1.6;
+  color: #333;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+// Utility classes
+.text-center {
+  text-align: center;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.full-height {
+  height: 100%;
+}
+
+.flex {
+  display: flex;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+// Status badges
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  display: inline-block;
+  color: white;
+  
+  &.status-new { 
+    background: $status-new; 
+  }
+  
+  &.status-pending { 
+    background: $status-pending; 
+  }
+  
+  &.status-in-preparation { 
+    background: $status-in-preparation; 
+  }
+  
+  &.status-ready { 
+    background: $status-ready; 
+  }
+  
+  &.status-completed { 
+    background: $status-completed; 
+  }
+  
+  &.status-cancelled { 
+    background: $status-cancelled; 
+  }
+}
+
+// Priority indicators
+.priority-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  
+  &.priority-low { background: $priority-low; }
+  &.priority-normal { background: $priority-normal; }
+  &.priority-high { background: $priority-high; }
+  &.priority-urgent { background: $priority-urgent; }
+}
+
+// Layout styles
+.auth-layout {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+}
+
+.waiter-layout {
+  background: #f8f9fa;
+  min-height: 100vh;
+}
+
+.kitchen-layout {
+  background: #1a1a1a;
+  color: white;
+  min-height: 100vh;
+}
+
+.admin-layout {
+  background: #f8f9fa;
+  min-height: 100vh;
+}
+
+// Card styles
+.card {
+  background: white;
+  border-radius: $border-radius;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  
+  &.card-elevated {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  }
+}
+
+// Button variants
+.btn-primary {
+  background: $primary;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: $border-radius;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  
+  &:hover {
+    background: color.adjust($primary, $lightness: -10%);
+  }
+  
+  &:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+}
+
+.btn-secondary {
+  background: $secondary;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: $border-radius;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  
+  &:hover {
+    background: color.adjust($secondary, $lightness: -10%);
+  }
+}
+
+// Table styles
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  
+  th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  
+  th {
+    background: #f8f9fa;
+    font-weight: 600;
+  }
+  
+  tr:hover {
+    background: #f5f5f5;
+  }
+}
+
+// Form styles
+.form-group {
+  margin-bottom: 20px;
+  
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  
+  input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: $border-radius;
+    font-size: 14px;
+    
+    &:focus {
+      outline: none;
+      border-color: $primary;
+      box-shadow: 0 0 0 2px rgba($primary, 0.1);
+    }
+  }
+}
+
+// Responsive helpers
+@media (max-width: 768px) {
+  .hidden-mobile {
+    display: none !important;
+  }
+  
+  .mobile-full-width {
+    width: 100%;
+  }
+  
+  .mobile-stack {
+    flex-direction: column;
+    
+    > * {
+      margin-bottom: 10px;
+    }
+  }
+}
+
+@media (min-width: 769px) {
+  .hidden-desktop {
+    display: none !important;
+  }
+}
+
+// Animation classes
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.slide-enter-active,
+.slide-leave-active {
+  transition: transform 0.3s ease;
+}
+
+.slide-enter-from {
+  transform: translateX(-100%);
+}
+
+.slide-leave-to {
+  transform: translateX(100%);
+}
+
+// Kitchen specific styles
+.kds-column {
+  background: #2d2d2d;
+  border-radius: 8px;
+  padding: 15px;
+  min-height: 400px;
+}
+
+.kot-card {
+  background: #3d3d3d;
+  border-radius: 6px;
+  padding: 15px;
+  margin-bottom: 10px;
+  border-left: 4px solid $status-new;
+  
+  &.in-preparation {
+    border-left-color: $status-in-preparation;
+  }
+  
+  &.ready {
+    border-left-color: $status-ready;
+  }
+  
+  &.completed {
+    border-left-color: $status-completed;
+  }
+}
+
+// Waiter specific styles
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 15px;
+  padding: 20px;
+}
+
+.table-card {
+  background: white;
+  border-radius: $border-radius;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  
+  &.available {
+    border-color: $status-ready;
+  }
+  
+  &.occupied {
+    border-color: $status-pending;
+  }
+  
+  &.reserved {
+    border-color: $status-in-preparation;
+  }
+}
+
+// Loading states
+.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid $primary;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
