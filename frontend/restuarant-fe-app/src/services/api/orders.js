@@ -1,155 +1,143 @@
-import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
-import { orderService } from '@/services/api/orders.js'
+import apiClient from './client.js'
+import { mockDataService } from '@/services/mockData.js'
 
-export const useOrdersStore = defineStore('orders', () => {
-  const orders = ref([])
-  const currentOrder = ref(null)
-  const loading = ref(false)
-
-  // Getters
-  const activeOrders = computed(() => 
-    orders.value.filter(order => 
-      ['PENDING', 'CONFIRMED', 'IN_PREPARATION'].includes(order.status)
-    )
-  )
-
-  const completedOrders = computed(() =>
-    orders.value.filter(order => 
-      ['READY', 'SERVED', 'COMPLETED'].includes(order.status)
-    )
-  )
-
-  const pendingOrdersCount = computed(() =>
-    orders.value.filter(order => order.status === 'PENDING').length
-  )
-
-  // Actions
-  const loadOrders = async (filters = {}) => {
-    loading.value = true
+class KitchenService {
+  async getKOTs(kitchenId) {
     try {
-      const ordersData = await orderService.getOrders(filters)
-      orders.value = ordersData
+      const response = await apiClient.get(`/kots/kitchens/${kitchenId}`)
+      return response.data
     } catch (error) {
-      console.error('Failed to load orders:', error)
-      throw error
-    } finally {
-      loading.value = false
-    }
-  }
-
-  const createOrder = async (orderData) => {
-    try {
-      const newOrder = await orderService.createOrder(orderData)
-      orders.value.push(newOrder)
-      return newOrder
-    } catch (error) {
-      console.error('Failed to create order:', error)
-      throw error
-    }
-  }
-
-  const getOrder = async (orderId) => {
-    try {
-      const order = await orderService.getOrder(orderId)
-      currentOrder.value = order
-      return order
-    } catch (error) {
-      console.error('Failed to get order:', error)
-      throw error
-    }
-  }
-
-  const updateOrderStatus = async (orderId, status) => {
-    try {
-      await orderService.updateOrderStatus(orderId, status)
-      
-      const order = orders.value.find(o => o.id === orderId)
-      if (order) {
-        order.status = status
-        order.updatedAt = new Date().toISOString()
+      if (error.isMock) {
+        await mockDataService.simulateDelay()
+        // Return KOTs for the specified kitchen
+        const kots = mockDataService.filterByKitchen(mockDataService.kots, kitchenId)
+        return kots
       }
-      
-      if (currentOrder.value && currentOrder.value.id === orderId) {
-        currentOrder.value.status = status
-      }
-    } catch (error) {
-      console.error('Failed to update order status:', error)
       throw error
     }
   }
 
-  const addOrderItem = async (orderId, itemData) => {
+  async updateKOTStatus(kotId, status) {
     try {
-      const updatedOrder = await orderService.addOrderItem(orderId, itemData)
-      
-      const order = orders.value.find(o => o.id === orderId)
-      if (order) {
-        Object.assign(order, updatedOrder)
-      }
-      
-      return updatedOrder
+      const response = await apiClient.put(`/kots/${kotId}/status`, { status })
+      return response.data
     } catch (error) {
-      console.error('Failed to add order item:', error)
+      if (error.isMock) {
+        await mockDataService.simulateDelay()
+        // Update KOT status in mock data
+        const kot = mockDataService.findById(mockDataService.kots, kotId)
+        if (kot) {
+          kot.status = status
+          kot.updatedAt = new Date().toISOString()
+          
+          if (status === 'IN_PREPARATION' && !kot.startedAt) {
+            kot.startedAt = new Date().toISOString()
+          }
+          
+          if (status === 'READY' && !kot.completedAt) {
+            kot.completedAt = new Date().toISOString()
+          }
+        }
+        return kot
+      }
       throw error
     }
   }
 
-  const updateOrderItem = async (orderId, itemId, updates) => {
+  async updateKOTPriority(kotId, priority) {
     try {
-      const updatedOrder = await orderService.updateOrderItem(orderId, itemId, updates)
-      
-      const order = orders.value.find(o => o.id === orderId)
-      if (order) {
-        Object.assign(order, updatedOrder)
-      }
-      
-      return updatedOrder
+      const response = await apiClient.put(`/kots/${kotId}/priority`, { priority })
+      return response.data
     } catch (error) {
-      console.error('Failed to update order item:', error)
+      if (error.isMock) {
+        await mockDataService.simulateDelay()
+        // Update KOT priority in mock data
+        const kot = mockDataService.findById(mockDataService.kots, kotId)
+        if (kot) {
+          kot.priority = priority
+        }
+        return kot
+      }
       throw error
     }
   }
 
-  const deleteOrderItem = async (orderId, itemId) => {
+  async getKitchenWaitTime(kitchenId) {
     try {
-      const updatedOrder = await orderService.deleteOrderItem(orderId, itemId)
-      
-      const order = orders.value.find(o => o.id === orderId)
-      if (order) {
-        Object.assign(order, updatedOrder)
-      }
-      
-      return updatedOrder
+      const response = await apiClient.get(`/kots/kitchens/${kitchenId}/wait-time`)
+      return response.data
     } catch (error) {
-      console.error('Failed to delete order item:', error)
+      if (error.isMock) {
+        await mockDataService.simulateDelay()
+        // Calculate estimated wait time based on current KOTs
+        const kots = mockDataService.filterByKitchen(mockDataService.kots, kitchenId)
+        const activeKots = kots.filter(kot => ['NEW', 'IN_PREPARATION'].includes(kot.status))
+        
+        let totalTime = 0
+        activeKots.forEach(kot => {
+          kot.items.forEach(item => {
+            if (item.status !== 'READY') {
+              totalTime += item.estimatedTime - item.elapsedTime
+            }
+          })
+        })
+        
+        return {
+          estimatedWait: Math.max(5, Math.min(totalTime, 45)),
+          activeKOTs: activeKots.length
+        }
+      }
       throw error
     }
   }
 
-  const clearCurrentOrder = () => {
-    currentOrder.value = null
+  async getStations(kitchenId) {
+    try {
+      const response = await apiClient.get(`/kitchens/${kitchenId}/stations`)
+      return response.data
+    } catch (error) {
+      if (error.isMock) {
+        await mockDataService.simulateDelay()
+        return mockDataService.filterByKitchen(mockDataService.stations, kitchenId)
+      }
+      throw error
+    }
   }
 
-  return {
-    // State
-    orders,
-    currentOrder,
-    loading,
-    
-    // Getters
-    activeOrders,
-    completedOrders,
-    pendingOrdersCount,
-    
-    // Actions
-    loadOrders,
-    createOrder,
-    getOrder,
-    updateOrderStatus,
-    addOrderItem,
-    updateOrderItem,
-    deleteOrderItem,
-    clearCurrentOrder
+  async getStationWorkload(stationId) {
+    try {
+      const response = await apiClient.get(`/stations/${stationId}/workload`)
+      return response.data
+    } catch (error) {
+      if (error.isMock) {
+        await mockDataService.simulateDelay()
+        const station = mockDataService.findById(mockDataService.stations, stationId)
+        const stationItems = []
+        
+        // Find items assigned to this station
+        mockDataService.kots.forEach(kot => {
+          kot.items.forEach(item => {
+            if (item.stationId === parseInt(stationId) && item.status !== 'READY') {
+              stationItems.push({
+                ...item,
+                kotId: kot.id,
+                tableNumber: kot.tableNumber
+              })
+            }
+          })
+        })
+        
+        return {
+          station: station,
+          currentItems: stationItems,
+          loadPercentage: Math.round((station.currentLoad / station.capacity) * 100),
+          estimatedWait: stationItems.length * 5 // Simple estimation
+        }
+      }
+      throw error
+    }
   }
-})
+}
+
+export const kitchenService = new KitchenService()
+export default KitchenService
